@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Al-Shifa Pharmacy Assistant</title>
+<style>
+:root{--bg:#f3f7f4;--card:#fff;--ink:#16302a;--muted:#5d7a70;--brand:#0f7a5c;--brandink:#fff;--bot:#e4efe9;--line:#d3e3da;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1714;--card:#15231e;--ink:#e6f1ec;--muted:#93b0a5;--brand:#3fc79b;--brandink:#06251b;--bot:#1d3029;--line:#264238;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1714;--card:#15231e;--ink:#e6f1ec;--muted:#93b0a5;--brand:#3fc79b;--brandink:#06251b;--bot:#1d3029;--line:#264238;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;background:var(--card);border-inline:1px solid var(--line)}
+header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--brandink);display:grid;place-items:center;font-weight:700;font-size:20px}
+header h1{font-size:17px;margin:0}
+header p{margin:0;font-size:13px;color:var(--muted)}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:82%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:4px}
+.me{background:var(--brand);color:var(--brandink);align-self:flex-end;border-bottom-right-radius:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start}
+.chips button{border:1.5px solid var(--brand);background:transparent;color:var(--brand);padding:8px 14px;border-radius:20px;font:inherit;cursor:pointer}
+.chips button:focus-visible,#f button:focus-visible,#t:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#t{flex:1;min-width:0;padding:11px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+#f button{border:0;background:var(--brand);color:var(--brandink);padding:0 18px;border-radius:22px;font:inherit;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">+</div><div><h1>Al-Shifa Pharmacy Assistant</h1><p>Check a medicine, its price, and delivery or pickup</p></div></header>
+<div id="log" aria-live="polite"></div>
+<form id="f"><input id="t" autocomplete="off" placeholder="Type a medicine name…" aria-label="Message"><button>Send</button></form>
+</div>
+<script>
+function nz(s){return s.toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")}
+var MEDS=[
+{n:"Panadol 500 mg (20 tablets)",k:["panadol","بنادول"],p:45,s:true},
+{n:"Congestal (syrup)",k:["congestal","كونجستال"],p:60,s:true},
+{n:"Augmentin 1 g",k:["augmentin","اوجمنتين"],p:120,s:true},
+{n:"Vitamin C 1000 mg",k:["vitamin c","فيتامين c","فيتامين سي"],p:85,s:true},
+{n:"Vitamin D3",k:["vitamin d","فيتامين د"],p:70,s:true},
+{n:"Brufen 400 mg",k:["brufen","بروفين"],p:50,s:false},
+{n:"Cataflam 50 mg",k:["cataflam","كتافلام"],p:55,s:true},
+{n:"Voltaren 50 mg",k:["voltaren","فولتارين"],p:70,s:true},
+{n:"Antinal 200 mg",k:["antinal","انتينال"],p:40,s:true},
+{n:"Flagyl 500 mg",k:["flagyl","فلاجيل"],p:35,s:true},
+{n:"Zyrtec 10 mg",k:["zyrtec","زيرتك"],p:65,s:true},
+{n:"Claritine 10 mg",k:["claritine","كلارتين"],p:60,s:true},
+{n:"Nexium 40 mg",k:["nexium","نيكسيوم"],p:180,s:true},
+{n:"Controloc 40 mg",k:["controloc","كونترولوك"],p:130,s:true},
+{n:"Antodine",k:["antodine","انتودين"],p:50,s:true},
+{n:"Digestin",k:["digestin","ديجستين"],p:45,s:true},
+{n:"Flu-Out",k:["flu-out","flu out","فلو اوت"],p:30,s:true},
+{n:"Aspirin Protect 100 mg",k:["aspirin","اسبرين"],p:38,s:true},
+{n:"Glucophage 500 mg",k:["glucophage","جلوكوفاج"],p:48,s:true},
+{n:"Concor 5 mg",k:["concor","كونكور"],p:95,s:true},
+{n:"Amaryl 2 mg",k:["amaryl","اماريل"],p:110,s:true},
+{n:"Ventolin inhaler",k:["ventolin","فنتولين"],p:75,s:true},
+{n:"Strepsils (lozenges)",k:["strepsils","ستربسلز"],p:42,s:true},
+{n:"Zithrokan 500 mg",k:["zithrokan","زيثروكان"],p:90,s:true},
+{n:"Ciprofar 500 mg",k:["cipro","سيبرو"],p:85,s:true},
+{n:"Hibiotic 1 g",k:["hibiotic","هيبيوتيك"],p:100,s:false},
+{n:"Omega 3",k:["omega","اوميجا"],p:160,s:true},
+{n:"Zinc 50 mg",k:["zinc","زنك"],p:55,s:false}];
+var log=document.getElementById("log"),f=document.getElementById("f"),t=document.getElementById("t");
+var st={step:"med",med:null,mode:null,addr:""};
+function add(txt,cls){var d=document.createElement("div");d.className="m "+cls;d.textContent=txt;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function chips(list){var w=document.createElement("div");w.className="chips";list.forEach(function(x){var b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=function(){w.remove();handle(x)};w.appendChild(b)});log.appendChild(w);log.scrollTop=log.scrollHeight}
+function bot(txt,c){setTimeout(function(){add(txt,"bot");if(c)chips(c)},350)}
+function reset(){st={step:"med",med:null,mode:null,addr:""}}
+function handle(x){
+add(x,"me");var l=x.toLowerCase();
+if(/emergency|urgent|can.t breathe|chest pain|overdose|طوارئ|اسعاف/.test(l)){bot("This sounds like an emergency. Please go to the nearest hospital immediately.");return}
+if(/dose|dosage|how many|symptom|diagnos|alternative|جرعة|اعراض|بديل/.test(l)){bot("I can’t advise on dosage, symptoms, or alternatives. Please ask the pharmacist or a doctor.\n\nWhich medicine are you looking for?");st.step="med";return}
+if(/cancel|new order|start over|الغاء/.test(l)){var was=st.step;reset();bot(was==="done"?"Which medicine are you looking for?":"Okay, I cancelled that order. Which medicine are you looking for?");return}
+if(st.step==="mode"||st.step==="addr"||st.step==="phone"){var n0=nz(l);if(MEDS.some(function(d){return d.k.some(function(k){return n0.indexOf(nz(k))>-1})})){st.step="med"}}
+if(st.step==="med"){
+var nl=nz(l);var m=MEDS.find(function(d){return d.k.some(function(k){return nl.indexOf(nz(k))>-1})});
+if(!m){bot("Sorry, it is not available right now. You can contact the pharmacy directly, or ask about another medicine.");return}
+if(!m.s){bot(m.n+" is out of stock right now. Would you like to check another medicine?");return}
+st.med=m;st.step="mode";
+bot(m.n+" is in stock.\nPrice: "+m.p+" EGP.\n\nDo you want delivery or pickup from the pharmacy?",["Delivery","Pickup"]);return}
+if(st.step==="mode"){
+if(/deliver|دليفري|توصيل/.test(l)){st.mode="Delivery";st.step="addr";bot("Delivery fee is 20 EGP. What is your address?")}
+else if(/pick|pharmacy|استلام/.test(l)){st.mode="Pickup";bot(summary()+"The pharmacy is open from 9 AM to 11 PM. Thank you!",["New order"]);st.step="done"}
+else bot("Sorry, it is not available right now. You can contact the pharmacy directly, or ask about another medicine.\n\nOr choose delivery or pickup for "+st.med.n+".",["Delivery","Pickup"]);return}
+if(st.step==="addr"){st.addr=x;st.step="phone";bot("Thanks. What is your phone number?");return}
+if(st.step==="phone"){st.step="done";bot(summary()+"Address: "+st.addr+"\nPhone: "+x+"\n\nThank you for ordering from Al-Shifa Pharmacy!",["New order"]);return}
+if(st.step==="done"||/new order/.test(l)){reset();bot("Which medicine are you looking for?")}}
+function summary(){var tot=st.med.p+(st.mode==="Delivery"?20:0);return "Order summary\nMedicine: "+st.med.n+"\nPrice: "+st.med.p+" EGP\nMethod: "+st.mode+(st.mode==="Delivery"?"\nTotal with delivery: "+tot+" EGP":"")+"\n"}
+f.onsubmit=function(e){e.preventDefault();var v=t.value.trim();if(!v)return;t.value="";if(st.step==="done"){reset()}handle(v)};
+add("Hello! Welcome to Al-Shifa Pharmacy. Which medicine are you looking for?","bot");
+chips(["Panadol","Cataflam","Brufen","Zinc"]);
+</script>
+</body>
+</html>
